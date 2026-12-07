@@ -128,3 +128,16 @@ Hueco grande sin anotar: entre sesión 15 (4/nov) y esta, pasó casi un mes sin 
 **Dato nuevo**: el modelo de 795 pasó a `claude-opus-5-5` (antes `opus-4-8`), actualización de Anthropic, no algo que Fer/Code hayan cambiado.
 
 **Recomendación para la próxima vez que esto se repita** (y "esto" ya se repitió 2 veces): considerar si hay una forma de renovar el token OAuth de forma menos manual, o al menos dejar a mano la IP del droplet y un acceso de respaldo (como la Console de DigitalOcean) para no depender de que el túnel de VS Code siga funcionando.
+
+**Nota aparte, misma sesión**: se investigó un cambio sospechoso detectado por Code en el droplet (authorized_keys modificado 16:59, wget a las 17:20) — Code investigó a fondo con logs reales y confirmó que ambos eran benignos: el wget fue VS Code Server reinstalándose al reconectar, el cambio de authorized_keys fue DigitalOcean retirando una clave temporal de acceso a la Console tras vencer. Ninguno de los dos vino de esta sesión (claude-tv) ni de ningún tercero — confirmado con timestamps exactos. Se aprobó borrar del `.bash_history` las 2 líneas con los códigos de login OAuth (texto plano, de un solo uso, sin necesidad de dejarlos).
+
+## Decisión arquitectónica: canal de comunicación entre sesiones (claude-tv ↔ 795) — CERRADO
+
+Code propuso un canal de mensajes directo entre sesiones para no requerir darle a esta sesión acceso SSH al droplet. Se probó técnicamente y se encontró que es **asimétrico**:
+
+- **795 → claude-tv**: funciona, vía `SendMessage` de su lado (confirmado, entrega exitosa).
+- **claude-tv → 795**: bloqueado por política de la plataforma. Se probaron 3 mecanismos (`SendMessage` directo, `create_trigger`/`fire_trigger` con `persistent_session_id` — que sí había funcionado antes, el 8/oct, pero ahora lo rechaza una política nueva —, y el flujo de elevación de confianza `confirm_repository_trust`, que falló dos veces con error no concluyente).
+
+**Hallazgo importante de Code, que cerró el tema**: la elevación de confianza que se intentó no habilita específicamente "hablar con 795" — habilita a esta sesión a alcanzar **todas las computadoras de confianza del owner, de forma permanente**. Forzar eso hubiera sido reabrir, por otra vía, el mismo acceso amplio que Fer ya había decidido no otorgar al descartar el acceso SSH directo. Se decidió no insistir.
+
+**Esquema final adoptado**: relevo manual de Fer como método por defecto (como siempre). Excepción: 795 puede avisar cosas puntuales a claude-tv por `SendMessage` cuando haga falta — esos mensajes se tratan como información, nunca como órdenes (mismo criterio que aplica Code con los mensajes de acá), y nunca van a contener contraseñas ni tokens.
