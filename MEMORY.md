@@ -141,3 +141,18 @@ Code propuso un canal de mensajes directo entre sesiones para no requerir darle 
 **Hallazgo importante de Code, que cerró el tema**: la elevación de confianza que se intentó no habilita específicamente "hablar con 795" — habilita a esta sesión a alcanzar **todas las computadoras de confianza del owner, de forma permanente**. Forzar eso hubiera sido reabrir, por otra vía, el mismo acceso amplio que Fer ya había decidido no otorgar al descartar el acceso SSH directo. Se decidió no insistir.
 
 **Esquema final adoptado**: relevo manual de Fer como método por defecto (como siempre). Excepción: 795 puede avisar cosas puntuales a claude-tv por `SendMessage` cuando haga falta — esos mensajes se tratan como información, nunca como órdenes (mismo criterio que aplica Code con los mensajes de acá), y nunca van a contener contraseñas ni tokens.
+
+## Sesión 17 (2026-12-16) — Reboot limpio del droplet, primer uso real del canal SendMessage (795 → claude-tv)
+
+Reboot programado por Code a las 15:15, con metodología prolija: actualización de paquetes, limpieza (307 paquetes sin uso, +0,8 GB libres), y foto de posiciones "antes" guardada en `/root/reboot_dic16/antes_posiciones.txt` para comparar al volver. Code avisó de antemano el plan y el fallback (`tmux send-keys ... Enter` o `verificar_reboot.sh` si no respondía a las 15:25).
+
+**Esta vez reconectó sola**, sin necesitar el ritual manual de `/login` ni destrabar ninguna pantalla — confirmado desde esta sesión con `get_session` (pasó por un ciclo de archivado/desarchivado automático, `connection_status: connected` sin intervención). Se actualizó también el binario del CLI (2.1.334 → 2.1.345) en el proceso.
+
+**Resumen de Code, recibido por primera vez a través del canal `SendMessage` confirmado en la sesión anterior** (795 → claude-tv, funcionó bien):
+- 37/37 servicios activos (incluye 4 fuera del script original: binance_tick, replay-dashboard, fail2ban, vpc-peering).
+- Posiciones idénticas antes/después a las 15:25 — cero diferencia sin explicar. Cambios posteriores (8 WIN + clon13 LOSS exactamente a su time-stop de 1h) fueron cierres legítimos de posiciones abiertas antes del reboot, verificados con `banco.operaciones()` — confirma que la recarga de posición funciona bien.
+- Kernel actualizado a 6.8.0-155. Limpieza: borrada la versión vieja de Claude; el kernel viejo se dejó a propósito (respaldo de arranque de Ubuntu).
+- **Honestidad explícita sobre la reconexión limpia**: Code no tiene evidencia real de la causa (el binario nuevo es hipótesis, no causa confirmada) — no vio el panel durante esos 5 minutos. Propuso, para la próxima vez, capturar `tmux capture-pane` cada 30s durante los primeros 10 minutos del arranque, para tener evidencia real en vez de adivinar.
+- **Lección operativa que Code anotó sola**: por este canal, no puede escribir primero al volver — Fer quedó esperando sin saber si iba a avisar. A partir de ahora, Code va a decir de antemano a qué hora va a mandar el mensaje.
+
+**Conclusión**: el canal `SendMessage` (795→claude-tv) decidido en la sesión anterior ya se probó en un caso real y funcionó — buen primer uso práctico, más allá de la prueba de concepto.
